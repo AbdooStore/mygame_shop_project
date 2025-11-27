@@ -1,132 +1,135 @@
-// في ملف Login.js (الكود الكامل)
+// في ملف Login.js (الكود الكامل والمصحح بترتيب الأحداث النهائي)
 
 // ----------------------------------------------------
 // 1. الدوال الأساسية لجلب وتحديث واجهة المستخدم
 // ----------------------------------------------------
 
-// دالة تحديث واجهة المستخدم (تظهر/تخفي الأزرار وتحدث النقاط)
 function updateUIForUser(user) {
-    // جلب العناصر عبر ID
     const loginLink = document.getElementById('loginLink');
     const menuToggle = document.getElementById('menuToggle');
     const pointsDisplayHeader = document.getElementById('pointsDisplayHeader');
-    const userNameDisplay = document.getElementById('userNameDisplay'); // في القائمة الجانبية
-    const userPointsDisplay = document.getElementById('userPointsDisplay'); // في القائمة الجانبية
-    const headerPointsValue = document.getElementById('headerPointsValue'); // في الهيدر
+
+    const userNameDisplay = document.getElementById('userNameDisplay');
+    const userPointsDisplay = document.getElementById('userPointsDisplay');
+    const headerPointsValue = document.getElementById('headerPointsValue');
 
     if (user && user.isAuthenticated) {
-        // حالة تسجيل الدخول الناجح
         if (loginLink) loginLink.style.display = 'none';
         if (menuToggle) menuToggle.style.display = 'block';
         if (pointsDisplayHeader) pointsDisplayHeader.style.display = 'block';
 
-        // تحديث بيانات المستخدم
         if (userNameDisplay) userNameDisplay.textContent = user.name;
         if (userPointsDisplay) userPointsDisplay.textContent = user.points;
         if (headerPointsValue) headerPointsValue.textContent = user.points;
-        
-        // حفظ بيانات المستخدم لاستخدامها في عمليات الدفع
+
         localStorage.setItem('currentUser', JSON.stringify(user));
 
     } else {
-        // حالة عدم تسجيل الدخول
         if (loginLink) loginLink.style.display = 'block';
         if (menuToggle) menuToggle.style.display = 'none';
         if (pointsDisplayHeader) pointsDisplayHeader.style.display = 'none';
-        
-        // تنظيف البيانات المخزنة
+
         localStorage.removeItem('currentUser');
     }
 }
 
-// دالة جلب المستخدم من التخزين المحلي
 function getCurrentUser() {
     const user = localStorage.getItem('currentUser');
     return user ? JSON.parse(user) : null;
 }
 
-// دالة جلب بيانات المستخدم من الخادم بعد إعادة التوجيه
 async function fetchUserDataAndInitialize() {
     try {
-        // 🚨 هذا الطلب يكتشف الكوكيز ويجلب البيانات
-        const response = await fetch('/api/user/data/'); 
-        
+        const response = await fetch('/api/user/data/');
+
         if (response.ok) {
             const userData = await response.json();
-            // تحديث الواجهة وحفظ البيانات
             updateUIForUser(userData);
             return userData;
         }
-        
+
     } catch (error) {
         console.error('فشل جلب بيانات المستخدم:', error);
     }
-    
-    // في حال فشل الطلب أو عدم المصادقة
+
     updateUIForUser(null);
     return null;
 }
 
 // ----------------------------------------------------
-// 2. دالة إضافة النقاط (للاختبار)
+// 2. دالة إضافة النقاط (processPayment)
 // ----------------------------------------------------
 
-async function processPayment() {
-    const user = getCurrentUser();
-    
-    if (!user) {
-        showToast('يرجى تسجيل الدخول أولاً لإجراء عملية شراء.', 'error');
-        return;
-    }
-    
-    // البيانات التي سنرسلها إلى Django
-    const data = {
-        googleId: user.googleId, 
-        points: 1 // إضافة نقطة واحدة
-    };
+// (ضع دالة processPayment هنا)
 
-    try {
-        const response = await fetch('/api/user/add-points/', {
-            method: 'POST',
-            headers: {
-                'Content-Type': 'application/json',
-            },
-            body: JSON.stringify(data),
+// ----------------------------------------------------
+// 3. التهيئة (Initialization) - الترتيب النهائي المصحح
+// ----------------------------------------------------
+
+document.addEventListener('DOMContentLoaded', () => {
+    // 1. تشغيل وظيفة المصادقة
+    fetchUserDataAndInitialize();
+
+    // 2. تعريف العناصر
+    const menuToggle = document.getElementById('menuToggle');
+    const sidebar = document.getElementById('sidebar');
+
+    // =========================================================
+    // 🚨 الخطوة 1: منع انتشار الحدث داخل القائمة (لحل مشكلة التعليق)
+    // =========================================================
+    if (sidebar) {
+        sidebar.addEventListener('mousedown', (event) => { // نستخدم mousedown هنا
+            event.stopPropagation();
+        });
+    }
+
+    // 3. ربط زر الهمبرجر (للفتح والإغلاق بالزر نفسه)
+    if (menuToggle && sidebar) {
+        menuToggle.addEventListener('click', () => {
+            sidebar.classList.toggle('open');
+        });
+    }
+
+    // 4. ربط الإغلاق عند النقر خارج القائمة (باستخدام mousedown)
+    if (sidebar) {
+        document.addEventListener('mousedown', (event) => { // 🚨 نستخدم mousedown هنا
+
+            // نتحقق من عدم النقر على زر الهمبرجر
+            const isClickInsideToggle = menuToggle ? menuToggle.contains(event.target) : false;
+
+            if (sidebar.classList.contains('open') && !isClickInsideToggle) {
+                sidebar.classList.remove('open');
+            }
         });
 
-        if (response.ok) {
-            const result = await response.json();
-            if (result.success) {
-                // تحديث النقاط محلياً
-                user.points = result.newPoints;
-                localStorage.setItem('currentUser', JSON.stringify(user));
-                
-                // تحديث الواجهة
-                updateUIForUser(user);
-                
-                showToast(`تمت إضافة نقطة بنجاح! رصيدك الجديد: ${result.newPoints}`, 'success');
-                return true;
-            } else {
-                showToast(`فشل إضافة النقطة: ${result.message}`, 'error');
-                return false;
-            }
-        } else {
-            showToast('فشل الاتصال بالخادم لإضافة النقطة.', 'error');
-            return false;
-        }
-    } catch (error) {
-        console.error('خطأ أثناء إضافة النقطة:', error);
-        showToast('حدث خطأ غير متوقع أثناء معالجة الدفع.', 'error');
-        return false;
+    };
+    // 🚨 ربط زر تسجيل الخروج 🚨
+    const logoutButton = document.getElementById('logoutLink');
+    if (logoutButton) {
+        logoutButton.addEventListener('click', (e) => {
+            e.preventDefault(); // منع الرابط من الانتقال قبل تنفيذ الدالة
+            handleLogout();
+
+        });
     }
-}
 
-// ----------------------------------------------------
-// 3. التهيئة (Initialization)
-// ----------------------------------------------------
-
-// 🚨 تشغيل الدالة عند تحميل الصفحة
-document.addEventListener('DOMContentLoaded', () => {
-    // هذه الدالة هي التي تكتشف تسجيل الدخول وتحدث الواجهة
-    fetchUserDataAndInitialize(); 
 });
+// 5. (أوامر تهيئة أخرى)
+
+
+/**
+ * دالة لمعالجة تسجيل الخروج.
+ * تمسح بيانات المستخدم وتعيد توجيهه إلى صفحة تسجيل الخروج الخاصة بـ Django.
+ */
+function handleLogout() {
+    // 1. تنظيف بيانات المستخدم المخزنة محليًا
+    localStorage.removeItem('currentUser');
+
+    // 2. تحديث الواجهة لإخفاء عناصر المستخدم المسجل وإظهار زر الدخول
+    updateUIForUser(null);
+
+    // 3. إعادة توجيه المستخدم إلى مسار تسجيل الخروج الخاص بـ Django
+    // نفترض أن مسار تسجيل الخروج لديك هو '/accounts/logout/' أو '/logout/'
+    window.location.href = '/accounts/logout/';
+    // ملاحظة: تأكد من أن هذا المسار صحيح في ملف urls.py الخاص بـ Django
+}

@@ -20,6 +20,12 @@ from django.views.generic import TemplateView
 from . import views   # استيراد دوال views.py من نفس المجلد
 
 urlpatterns = [
+    path('api/user/data/', views.get_user_data, name='get_user_data'),
+    path('accounts/', include('django.contrib.auth.urls')),
+
+]
+
+urlpatterns = [
     # لوحة الأدمن
     path('admin/', admin.site.urls),
 
@@ -28,8 +34,19 @@ urlpatterns = [
 
     # مسارات الـ API
     path('api/user/data/', views.get_user_data, name='get_user_data'),
-    path('api/user/add-points/', views.add_points_view, name='add_points_api'),
+   # path('api/user/add-points/', views.add_points_view, name='add_points_api'),
 
     # تسجيل الدخول بجوجل
     path('accounts/', include('allauth.urls')),
+]
+
+
+from django.urls import path
+from . import views
+
+urlpatterns = [
+    path('services1/', views.services1, name='services1'),
+    path('services2/', views.services2, name='services2'),
+    path('support1/', views.support1, name='support1'),
+    path('company1/', views.company1, name='company1'),
 ]

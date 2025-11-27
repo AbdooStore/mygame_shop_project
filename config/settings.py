@@ -148,3 +148,14 @@ import os
 STATICFILES_DIRS = [
 os.path.join(BASE_DIR, 'static'),
 ]
+
+SESSION_COOKIE_AGE = 1209600  # يقعد 14 يوم
+SESSION_EXPIRE_AT_BROWSER_CLOSE = False
+
+# إعدادات البريد الإلكتروني (لتفعيل الإرسال)
+EMAIL_BACKEND = 'django.core.mail.backends.smtp.EmailBackend'
+EMAIL_HOST = 'smtp.gmail.com' # إذا كنت تستخدم Gmail
+EMAIL_PORT = 587
+EMAIL_USE_TLS = True
+EMAIL_HOST_USER = 'Abdelrahmanmesiz69@gmail.com' # إيميل المتجر المرسل
+EMAIL_HOST_PASSWORD = 'Abdoo Store 12345678900987654321' # كلمة مرور التطبيق (ليست كلمة مرور الجيميل العادية)
